@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#000008">
+<title>Babyn Daddy — Written in Blue Stars</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000008;color:#eaf6ff}
+body{font-family:Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#sky{z-index:0}#art{z-index:1}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 24%,#00000866 76%,#000008 115%)}
+#intro{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000008;transition:opacity 1.2s ease,visibility 1.2s ease}
+#intro.hide{opacity:0;visibility:hidden}
+.spark{font-size:38px;color:#a5d8ff;text-shadow:0 0 18px #168cff,0 0 45px #168cff;animation:twinkle 1.8s infinite alternate}
+#intro h1{font-weight:400;font-size:clamp(23px,7vw,40px);letter-spacing:.2em;margin:22px 16px 10px;text-shadow:0 0 24px #147cff}
+#intro p{font:10px Arial,sans-serif;letter-spacing:.3em;color:#83a8cc;margin:0 20px 34px}
+button{background:#0e489526;border:1px solid #4c9eea;color:#d8efff;border-radius:40px;padding:15px 27px;font:11px Arial,sans-serif;letter-spacing:.2em;cursor:pointer;box-shadow:0 0 24px #1268b833}
+#hud{position:fixed;z-index:5;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transition:opacity .7s}
+#hud.visible{opacity:1}
+#stepLabel{font:9px Arial,sans-serif;letter-spacing:.28em;color:#86bfff;text-align:center;text-transform:uppercase;text-shadow:0 0 12px #168cff}
+#next{pointer-events:auto;display:flex;align-items:center;gap:10px;border:1px solid #4c9eea;background:rgba(5,28,62,.72);color:#e3f4ff;padding:13px 20px;border-radius:40px;font:10px Arial,sans-serif;letter-spacing:.16em;box-shadow:0 0 22px #147bff35;animation:buttonPulse 2s ease-in-out infinite}
+#next .arrow{font-size:17px;line-height:10px;color:#8bcaff}
+#finalMessage{position:fixed;z-index:4;left:8%;right:8%;top:78%;text-align:center;opacity:0;transform:translateY(12px);transition:opacity 1.8s ease,transform 1.8s ease;pointer-events:none}
+#finalMessage.show{opacity:1;transform:translateY(0)}
+#finalMessage .line{font-size:clamp(13px,3.8vw,18px);line-height:1.65;color:#d9edff;text-shadow:0 0 16px #168cff55}
+#finalMessage .signature{font:9px Arial,sans-serif;letter-spacing:.25em;color:#77b7ee;margin-top:11px}
+#topName{position:fixed;z-index:4;left:0;right:0;top:7%;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none}
+#topName.show{opacity:1}
+#topName .eyebrow{font:9px Arial,sans-serif;letter-spacing:.3em;color:#78bfff;margin-bottom:8px}
+#topName .name{font-size:clamp(22px,5.7vw,36px);letter-spacing:.15em;color:#e6f6ff;text-shadow:0 0 12px #4caaff,0 0 35px #147bff}
+#hint{position:fixed;z-index:3;top:16px;left:0;right:0;text-align:center;color:#54799e66;font:8px Arial,sans-serif;letter-spacing:.25em;pointer-events:none}
+@keyframes twinkle{to{opacity:1;transform:scale(1.13)}}
+@keyframes buttonPulse{0%,100%{box-shadow:0 0 15px #147bff25}50%{box-shadow:0 0 28px #147bff70}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas><canvas id="art"></canvas><div class="vignette"></div>
+
+<div id="intro">
+ <div class="spark">✦</div>
+ <h1>A LITTLE UNIVERSE</h1>
+ <p>EVERY STAR HAS BEEN SAVED FOR YOU</p>
+ <button id="begin">LET THE STARS BEGIN ✧</button>
+</div>
+
+<div id="hint">A CONSTELLATION MADE WITH LOVE</div>
+<div id="topName">
+ <div class="eyebrow">A NAME WRITTEN IN THE STARS</div>
+ <div class="name">BABYN DADDY</div>
+</div>
+<div id="finalMessage">
+ <div class="line">No matter how dark the sky becomes,<br>you will always have a place in my heart.<br>You are loved, treasured, and never alone. 💙</div>
+ <div class="signature">ALWAYS YOURS · IN EVERY UNIVERSE ✦</div>
+</div>
+<div id="hud">
+ <div id="stepLabel">THE ROSE IS GATHERING</div>
+ <button id="next"><span>TAP TO SEE WHAT COMES NEXT</span><span class="arrow">✧</span></button>
+</div>
+
+<script>
+(()=>{
+const sky=document.getElementById('sky'),art=document.getElementById('art');
+const s=sky.getContext('2d'),c=art.getContext('2d');
+const intro=document.getElementById('intro'),hud=document.getElementById('hud');
+const next=document.getElementById('next'),stepLabel=document.getElementById('stepLabel');
+const topName=document.getElementById('topName'),finalMessage=document.getElementById('finalMessage');
+let W=0,H=0,D=1,stars=[],particles=[],phase=0,started=false,last=0,transitionStart=0;
+const TAU=Math.PI*2,COUNT=3400,rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){
+ W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);
+ [sky,art].forEach(el=>{el.width=Math.round(W*D);el.height=Math.round(H*D);el.style.width=W+'px';el.style.height=H+'px'});
+ s.setTransform(D,0,0,D,0,0);c.setTransform(D,0,0,D,0,0);
+ stars=Array.from({length:Math.max(120,Math.floor(W*H/1000))},()=>({x:Math.random()*W,y:Math.random()*H,r:rand(.3,1.35),a:rand(.15,.7),q:rand(0,TAU),v:rand(.5,1.8)}));
+ if(started)applyPhase(phase,true);
+}
+addEventListener('resize',resize);
+function drawSky(t){
+ s.clearRect(0,0,W,H);
+ const g=s.createRadialGradient(W/2,H*.42,0,W/2,H*.42,Math.max(W,H)*.8);
+ g.addColorStop(0,'#06152c');g.addColorStop(.55,'#020817');g.addColorStop(1,'#000008');
+ s.fillStyle=g;s.fillRect(0,0,W,H);
+ for(const a of stars){s.beginPath();s.arc(a.x,a.y,a.r,0,TAU);s.fillStyle=`rgba(115,185,255,${a.a*(.55+.45*Math.sin(t*.001*a.v+a.q))})`;s.fill()}
+}
+function sample(paint,step=3){
+ const m=document.createElement('canvas');m.width=Math.max(1,Math.floor(W));m.height=Math.max(1,Math.floor(H));
+ const x=m.getContext('2d');paint(x);
+ const d=x.getImageData(0,0,m.width,m.height).data,pts=[];
+ for(let y=0;y<m.height;y+=step)for(let xx=0;xx<m.width;xx+=step)if(d[(y*m.width+xx)*4+3]>65)pts.push({x:xx,y});
+ for(let i=pts.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pts[i],pts[j]]=[pts[j],pts[i]]}
+ return pts;
+}
+function rosePoints(){
+ const cx=W/2,cy=H*.43,u=Math.min(W*.235,H*.19,140);
+ return sample(x=>{
+  x.fillStyle='#fff';x.strokeStyle='#fff';x.lineWidth=Math.max(4,u*.045);x.lineCap='round';x.lineJoin='round';
+  // Seven overlapping, full petals around a distinct centre.
+  for(let i=0;i<7;i++){const a=i*TAU/7-.35;x.save();x.translate(cx,cy);x.rotate(a);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-u*.32,-u*.32,-u*.32,-u*.92,0,-u*1.04);x.bezierCurveTo(u*.36,-u*.88,u*.38,-u*.3,0,0);x.closePath();x.fill();x.restore()}
+  x.beginPath();x.ellipse(cx,cy,u*.32,u*.25,-.5,0,TAU);x.fill();
+  x.beginPath();x.ellipse(cx-u*.04,cy-u*.04,u*.16,u*.13,.5,0,TAU);x.fill();
+  x.beginPath();x.moveTo(cx,cy+u*.08);x.bezierCurveTo(cx+u*.08,cy+u*.55,cx-u*.1,cy+u*1.1,cx+u*.03,cy+u*1.43);x.stroke();
+  x.beginPath();x.moveTo(cx,cy+u*.7);x.bezierCurveTo(cx-u*.65,cy+u*.25,cx-u*.83,cy+u*.55,cx-u*.12,cy+u*.9);x.closePath();x.fill();
+  x.beginPath();x.moveTo(cx,cy+u*.98);x.bezierCurveTo(cx+u*.55,cy+u*.5,cx+u*.85,cy+u*.8,cx+u*.12,cy+u*1.15);x.closePath();x.fill();
+ },3);
+}
+function heartPoints(){
+ const cx=W/2,cy=H*.39,k=Math.min(W*.019,H*.0155,9.5);
+ return sample(x=>{
+  x.fillStyle='#fff';x.beginPath();
+  for(let i=0;i<=1100;i++){const t=TAU*i/1100,X=16*Math.sin(t)**3,Y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t),xx=cx+X*k,yy=cy-Y*k;if(!i)x.moveTo(xx,yy);else x.lineTo(xx,yy)}
+  x.closePath();x.fill();
+ },3);
+}
+function namePoints(){
+ const f=Math.min(69,W*.105,H*.085),max=Math.min(W*.91,760);
+ return sample(x=>{x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=`bold ${f}px Georgia,serif`;x.fillText('BABYN DADDY',W/2,H*.68,max)},2);
+}
+function assign(group,points){
+ if(!points.length)return;
+ group.forEach((p,i)=>{const q=points[i%points.length];p.tx=q.x+rand(-.45,.45);p.ty=q.y+rand(-.45,.45)});
+}
+function applyPhase(n,instant=false){
+ phase=n;transitionStart=performance.now();
+ if(n===0){
+  assign(particles,rosePoints());
+  stepLabel.textContent='THE ROSE IS GATHERING';
+  next.querySelector('span').textContent='TAP TO REVEAL THE NEXT CONSTELLATION';
+  topName.classList.remove('show');finalMessage.classList.remove('show');
+ }else if(n===1){
+  assign(particles,heartPoints());
+  stepLabel.textContent='A HEART, MADE ENTIRELY OF STARS';
+  next.querySelector('span').textContent='TAP TO WRITE A NAME IN THE STARS';
+ }else{
+  // Reserve most stars for the heart and the rest for the name.
+  const heart=heartPoints(),word=namePoints();
+  const heartGroup=particles.slice(0,2450),wordGroup=particles.slice(2450);
+  assign(heartGroup,heart);assign(wordGroup,word);
+  stepLabel.textContent='THE HEART AND THE NAME — TOGETHER';
+  next.querySelector('span').textContent='✦ THE CONSTELLATION IS COMPLETE ✦';
+  topName.classList.add('show');finalMessage.classList.add('show');
+  next.disabled=true;next.style.opacity='.7';next.style.cursor='default';
+ }
+ if(instant){particles.forEach(p=>{p.x=p.tx;p.y=p.ty;p.vx=0;p.vy=0})}
+}
+function initParticles(){
+ particles=Array.from({length:COUNT},()=>({x:rand(0,W),y:rand(0,H),tx:W/2,ty:H/2,vx:0,vy:0,r:rand(.65,1.55),q:rand(0,TAU),h:rand(190,215)}));
+}
+function render(t){
+ const dt=Math.min((t-last)/16.67||1,2);last=t;drawSky(t);c.clearRect(0,0,W,H);
+ if(started){
+  for(let i=0;i<particles.length;i++){
+   const p=particles[i],k=.12*dt;
+   p.vx+=(p.tx-p.x)*k;p.vy+=(p.ty-p.y)*k;
+   p.vx*=Math.pow(.78,dt);p.vy*=Math.pow(.78,dt);
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   const tw=.62+.38*Math.sin(t*.003+p.q),r=p.r*(.8+tw*.55);
+   c.beginPath();c.arc(p.x,p.y,r,0,TAU);
+   c.fillStyle=`hsla(${p.h},100%,${72+tw*20}%,${.72+tw*.28})`;
+   c.shadowBlur=8+tw*9;c.shadowColor='#168cff';c.fill();c.shadowBlur=0;
+   if(i%27===0){c.beginPath();c.arc(p.x,p.y,r*2.5,0,TAU);c.fillStyle=`rgba(55,150,255,${.07+tw*.07})`;c.fill()}
+  }
+ }
+ requestAnimationFrame(render);
+}
+document.getElementById('begin').addEventListener('click',()=>{
+ if(started)return;started=true;intro.classList.add('hide');initParticles();applyPhase(0);hud.classList.add('visible');
+});
+next.addEventListener('click',()=>{
+ if(!started||phase>=2)return;
+ applyPhase(phase+1);
+});
+resize();requestAnimationFrame(render);
+})();
+</script>
+</body></html>
